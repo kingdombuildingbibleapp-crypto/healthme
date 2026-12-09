@@ -183,3 +183,17 @@ exports.handler = async (event) => {
     return json(500, { error: "Something went wrong. Your data is still saved on this phone." });
   }
 };
+
+// Allow the HealthyScan iPhone app (pages load from capacitor://localhost) to call this function.
+{
+  const ALLOWED = ["capacitor://localhost", "ionic://localhost", "https://healthyscan.net", "https://www.healthyscan.net"];
+  const cors = origin => ALLOWED.includes(origin) ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "Origin" } : {};
+  const inner = exports.handler;
+  exports.handler = async (event, context) => {
+    const origin = (event.headers || {}).origin || (event.headers || {}).Origin || "";
+    if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: cors(origin), body: "" };
+    const res = await inner(event, context);
+    res.headers = { ...(res.headers || {}), ...cors(origin) };
+    return res;
+  };
+}

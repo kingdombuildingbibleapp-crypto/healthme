@@ -1,0 +1,14 @@
+{
+  "appId": "net.healthyscan.app",
+  "appName": "HealthyScan",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1537B8",
+    "limitsNavigationsToAppBoundDomains": false,
+    "scheme": "HealthyScan"
+  },
+  "server": {
+    "iosScheme": "capacitor"
+  }
+}

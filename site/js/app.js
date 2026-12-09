@@ -440,17 +440,46 @@
   const PAY = window.HM_PAY;
   function openPaywall(reason) {
     const st = PAY.state();
-    $("payWhy").textContent = reason || (st.expired ? "Your 3-day free trial has ended. Keep every feature, forever, for one small price."
+    $("payTrial").hidden = !st.needsTrial;
+    $("payRestoreApple").hidden = !st.native;
+    $("restoreSummary").textContent = st.native ? "Unlocked on another device? Restore with your email" : "Already paid? Restore purchase";
+    $("payWhy").textContent = reason || (st.needsTrial ? "Try every feature free for 3 days. After that, unlock HealthyScan for life with one small purchase."
+      : st.expired ? "Your 3-day free trial has ended. Keep every feature, forever, for one small price."
       : `You have ${st.daysLeft} day${st.daysLeft === 1 ? "" : "s"} left in your free trial. Unlock now and keep every feature, forever.`);
     $("payStatus").textContent = "";
-    const url = PAY.checkoutUrl(window.HM_ACCOUNT?.state().email);
-    $("payBuy").href = url || "#";
-    $("payBuy").classList.toggle("disabled", !url);
+    if (st.native) {
+      $("payBuy").removeAttribute("href"); $("payBuy").classList.remove("disabled");
+      $("payBuy").classList.toggle("secondary", !!st.needsTrial);
+      PAY.iapPrice().then(pr => { if (pr) { $("payBuy").textContent = `Unlock for ${pr}`; document.querySelector("#payDialog .pay-price b").textContent = pr; } });
+    } else {
+      const url = PAY.checkoutUrl(window.HM_ACCOUNT?.state().email);
+      $("payBuy").href = url || "#";
+      $("payBuy").classList.toggle("disabled", !url);
+    }
     if (!$("payDialog").open) $("payDialog").showModal();
   }
+  async function iap(which) {
+    $("payStatus").innerHTML = '<span class="spinner"></span> Opening the App Store…';
+    try {
+      const ok = await PAY.iapBuy(which);
+      $("payStatus").textContent = "";
+      if (ok) { $("payDialog").close(); toast(which === "trial" ? "Your free 3-day trial has started! 🎉" : "Thank you! HealthyScan is unlocked for life, including every future feature. 🎉", 5000); }
+    } catch (e) {
+      const m = String(e && e.message || e);
+      $("payStatus").textContent = /cancel/i.test(m) ? "" : (m || "The purchase didn't go through. Please try again.");
+    }
+  }
+  $("payTrial").addEventListener("click", () => iap("trial"));
   $("payBuy").addEventListener("click", e => {
+    if (PAY.state().native) { e.preventDefault(); return iap("lifetime"); }
     if (!PAY.hasCheckout()) { e.preventDefault(); $("payStatus").textContent = "Checkout is almost ready. Please check back soon."; return; }
     try { P.saveNow(); } catch {}                        // make sure profiles are saved before leaving for checkout
+  });
+  $("payRestoreApple").addEventListener("click", async () => {
+    $("payStatus").innerHTML = '<span class="spinner"></span> Restoring your App Store purchases…';
+    try { const ok = await PAY.iapRestore(); $("payStatus").textContent = ok ? "" : "No App Store purchases found for this Apple ID.";
+      if (ok) { $("payDialog").close(); toast("Your purchases were restored.", 4000); } }
+    catch (e) { $("payStatus").textContent = e.message; }
   });
   $("restoreForm").addEventListener("submit", async e => {
     e.preventDefault(); $("payStatus").textContent = "Looking up your purchase…";
@@ -461,7 +490,7 @@
   function needAccess() {
     if (PAY.canUse()) return true;
     if (PAY.state().needsSignup) openAccount(true);
-    else openPaywall();
+    else openPaywall();   // iPhone: offers the free trial first
     return false;
   }
   function renderPlan() {
@@ -469,6 +498,7 @@
     pill.hidden = !st.live && !st.licensed;
     pill.className = "plan-pill " + (st.licensed ? "ok" : st.expired ? "over" : "trial");
     pill.innerHTML = st.needsSignup ? `<b>Sign up free</b> · start your 3-day trial`
+      : st.needsTrial ? `<b>Start your free 3-day trial</b>`
       : st.licensed ? "✓ Lifetime unlocked"
       : st.expired ? `Trial ended · <b>Unlock for ${PAY.PRICE}</b>`
       : `Free trial: ${st.daysLeft} day${st.daysLeft === 1 ? "" : "s"} left · <b>Unlock for ${PAY.PRICE}</b>`;
@@ -497,6 +527,9 @@
       const body = `Hi HealthyScan,\n\nPlease refund my HealthyScan Lifetime purchase.\n\nOrder: ${pu.order}\nPurchased: ${when || "unknown"}\nEmail used at checkout: \n\nReason (optional): \n\nThanks!`;
       $("refundBtn").href = `mailto:${SUPPORT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       $("refundBtn").textContent = within ? "Request a refund" : "Contact support";
+      if (pu.apple) { $("refundBtn").href = "https://reportaproblem.apple.com/"; $("refundBtn").target = "_blank"; $("refundBtn").textContent = "Request a refund from Apple"; }
+      $("refundText").textContent = pu.apple ? "This purchase was made through the App Store, so Apple handles refunds. Tap below to request one from Apple. After a refund, lifetime access ends."
+        : "Not happy? You can get a full refund within 14 days of purchase, no questions asked. Tap below and we'll handle it within 2 business days. After a refund, lifetime access ends on all your devices.";
       PAY.verify().then(() => { if (!PAY.purchase()) openPurchase(); });
     } else {
       $("purchaseOffText").textContent = PAY.wasRevoked() ? "Your purchase was refunded, so lifetime access has ended on this phone." : "You haven't unlocked HealthyScan Lifetime on this phone yet.";
@@ -644,11 +677,11 @@
     try { return await Promise.any(tries); } catch {}
     // HealthyScan community, USDA Branded Foods, FDA drug labels, NIH supplements
     try {
-      const j = await fetchJSON(`/api/products?code=${encodeURIComponent(code)}`, 20000);
+      const j = await fetchJSON(`${window.HS_API || ""}/api/products?code=${encodeURIComponent(code)}`, 20000);
       if (j && j.title) return { source: j.source || "products", generic: j };
     } catch {}
     try {
-      const j = await fetchJSON(`/api/upc?code=${encodeURIComponent(code)}`, 10000);
+      const j = await fetchJSON(`${window.HS_API || ""}/api/upc?code=${encodeURIComponent(code)}`, 10000);
       if (j && j.title) return { source: "upc", generic: j };
     } catch {}
     return null;
@@ -659,7 +692,7 @@
     const tries = SOURCES.map(([key, base]) =>
       fetchJSON(`${base}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=${FIELDS}`, 12000)
         .then(j => (j.products || []).filter(pr => pr && (pr.product_name || pr.product_name_en) && pr.code).map(pr => ({ source: key, product: pr }))));
-    tries.push(fetchJSON(`/api/upc?q=${encodeURIComponent(q)}`, 10000).then(j => (j && j.title ? [{ source: "upc", generic: j }] : [])));
+    tries.push(fetchJSON(`${window.HS_API || ""}/api/upc?q=${encodeURIComponent(q)}`, 10000).then(j => (j && j.title ? [{ source: "upc", generic: j }] : [])));
     const settled = await Promise.allSettled(tries);
     const all = settled.flatMap(r => (r.status === "fulfilled" ? r.value : []));
     // an exact code match wins outright
@@ -747,7 +780,7 @@
     showResult(p, manualCode, "manual");
     // share it so the next person who scans this barcode gets it instantly (product info only)
     if (manualCode && /^\d{6,14}$/.test(manualCode) && $("mShare").checked) {
-      fetch("/api/products", { method: "POST", headers: { "content-type": "application/json" },
+      fetch((window.HS_API || "") + "/api/products", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "contribute", code: manualCode, name: $("mName").value.trim(), kind: kindSel, ingredients: $("mIng").value.trim() }) })
         .then(r => { if (r.ok) toast("Thanks! You added this product to HealthyScan for everyone. 🙌", 4000); }).catch(() => {});
     }
@@ -1345,5 +1378,5 @@
 
   renderHome();
   finishEhrImport();
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if (!window.HS_NATIVE && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
 })();

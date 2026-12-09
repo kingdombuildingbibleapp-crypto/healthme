@@ -6,7 +6,7 @@
    - The password and recovery code never leave the phone. The server sees only ciphertext,
      a hash of the email, and hashes of separate "auth keys" used to prove who you are. */
 (() => {
-  const API = "/api/account";
+  const API = (window.HS_API || "") + "/api/account";
   const KEY = "hm:account";
   const te = new TextEncoder(), td = new TextDecoder();
   const b64e = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };

@@ -1,0 +1,19 @@
+{
+  "name": "healthyscan-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "HealthyScan iPhone app (Capacitor wrapper around ../site)",
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "sync": "npm run build:www && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@capgo/native-purchases": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

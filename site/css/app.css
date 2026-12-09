@@ -686,3 +686,11 @@ dialog.sheet > .explain-btn { width: calc(100% - 40px); }
 .ehr-test { margin-top: 10px; } .ehr-test summary { cursor: pointer; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
 .share-check { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; font-size: .86rem; color: var(--ink-2); line-height: 1.4; }
 .share-check input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--accent); }
+/* inside the iPhone app: no web-install button, no ad videos, no patient-portal OAuth (needs a browser redirect) */
+html.native #installBtn, html.native .ad-video, html.native .ehr-box { display: none !important; }
+html.native body { padding-top: env(safe-area-inset-top, 0px); }
+.native-only { display: none; } html.native .native-only { display: block; } html.native .web-only { display: none; }
+.pay-buy.secondary { background: var(--glass-strong, #fff); color: var(--accent); border: 2px solid var(--accent); box-shadow: none; }
+#payTrial { margin-bottom: 10px; } #payRestoreApple { margin-top: 10px; }
+.plan-pill.ok { background: #E3F5EC; color: #146B45; border: 1.5px solid rgba(31,157,91,.35); }
+.plan-pill.trial { border: 1.5px solid rgba(185,133,0,.3); }

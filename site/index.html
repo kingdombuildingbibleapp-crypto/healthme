@@ -262,21 +262,24 @@
     <li>Ratings for every condition, allergy and medication</li>
     <li>Whole-family profiles, including kids</li>
     <li>Recommended swaps and condition-based picks</li>
-    <li>Medical record and patient portal import</li>
+    <li>Medical record import</li>
     <li>Encrypted account sync and backups</li>
     <li><b>Every future feature included</b></li>
   </ul>
+  <button class="btn primary wide pay-buy" id="payTrial" type="button" hidden>Start my free 3-day trial</button>
   <a class="btn primary wide pay-buy" id="payBuy" href="#" rel="noopener">Unlock for $9.99</a>
+  <button class="btn wide" id="payRestoreApple" type="button" hidden>Restore purchases</button>
   <p class="status" id="payStatus" role="status" aria-live="polite"></p>
   <details class="pay-restore">
-    <summary>Already paid? Restore purchase</summary>
+    <summary id="restoreSummary">Already paid? Restore purchase</summary>
     <form id="restoreForm">
       <label class="field-label" for="restoreEmail">Email from your receipt</label>
       <input class="field" id="restoreEmail" type="email" autocomplete="email" autocapitalize="none" required>
       <button class="btn wide" type="submit">Restore</button>
     </form>
   </details>
-  <p class="fineprint">Secure checkout by Stripe. Cards, Apple Pay and Google Pay. 14-day money-back guarantee. HealthyScan never sees your card details.</p>
+  <p class="fineprint web-only">Secure checkout by Stripe. Cards, Apple Pay and Google Pay. 14-day money-back guarantee. HealthyScan never sees your card details.</p>
+  <p class="fineprint native-only">One-time purchase through your Apple ID. No subscription. The free trial is a free App Store item; nothing is charged. <a href="https://healthyscan.net/terms/" target="_blank" rel="noopener">Terms</a> · <a href="https://healthyscan.net/privacy/" target="_blank" rel="noopener">Privacy</a></p>
 </dialog>
 
 <!-- ============ YOUR PURCHASE ============ -->
@@ -289,7 +292,7 @@
     <h3 class="section-title small-title">Receipt</h3>
     <p class="picker-hint">Stripe emailed your receipt to the address you used at checkout. Search your email for "HealthyScan" or "Stripe". Use that email with <b>Restore purchase</b> to unlock HealthyScan on a new phone.</p>
     <h3 class="section-title small-title">Refunds</h3>
-    <p class="picker-hint">Not happy? You can get a full refund within <b>14 days</b> of purchase, no questions asked. Tap below and we'll handle it within 2 business days. After a refund, lifetime access ends on all your devices.</p>
+    <p class="picker-hint" id="refundText">Not happy? You can get a full refund within <b>14 days</b> of purchase, no questions asked. Tap below and we'll handle it within 2 business days. After a refund, lifetime access ends on all your devices.</p>
     <a class="btn wide" id="refundBtn" href="#">Request a refund</a>
   </div>
   <div id="purchaseOff" hidden>
@@ -590,6 +593,7 @@
   <p class="fineprint" id="rData"></p>
 </dialog>
 
+<script src="/js/native.js"></script>
 <script src="/vendor/zxing/zxing-reader.min.js"></script>
 <script src="/js/scanner.js"></script>
 <script src="/js/conditions.js"></script>
