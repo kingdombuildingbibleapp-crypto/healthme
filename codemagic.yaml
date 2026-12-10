@@ -1,0 +1,47 @@
+# Codemagic: builds the HealthyScan iPhone app and uploads it to App Store Connect / TestFlight.
+# One-time setup in Codemagic (Team settings > Integrations > Developer Portal):
+#   add an App Store Connect API key and name the integration exactly "HealthyScan ASC".
+workflows:
+  ios-release:
+    name: HealthyScan iOS (App Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: HealthyScan ASC
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: net.healthyscan.app
+      vars:
+        APP_STORE_APPLE_ID: 6845715069
+        XCODE_PROJECT: ios-app/ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+      node: latest
+      xcode: latest
+    triggering:
+      events: []
+    scripts:
+      - name: Install packages
+        script: cd ios-app && npm ci
+      - name: Copy the web app into the iOS project
+        script: cd ios-app && npm run build:www && npx cap sync ios
+      - name: Set up code signing
+        script: xcode-project use-profiles --project "$XCODE_PROJECT"
+      - name: Set build number
+        script: |
+          LATEST=$(app-store-connect get-latest-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          NEXT=$(( ${LATEST:-0} + 1 ))
+          echo "Build number $NEXT"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" "$XCODE_PROJECT/project.pbxproj"
+      - name: Build the .ipa
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
