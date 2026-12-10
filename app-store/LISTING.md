@@ -107,3 +107,13 @@ NOTES
 - The app gives general wellness information, not medical advice, and says so on every result.
 - Account deletion: person icon > Account > Delete my account.
 ```
+
+## App Compliance (export compliance)
+- "Does your app use encryption?" **Yes** → "standard encryption only, exempt" (HTTPS and Apple's built-in crypto). `ITSAppUsesNonExemptEncryption = false` is already in Info.plist, so builds skip this question.
+- No French encryption declaration or documents needed.
+
+## App Accessibility
+Optional. Leave it unanswered for 1.0 (it can be filled in later and doesn't block review). Only claim a feature after testing it on a phone with that setting on.
+
+## What's New
+Not shown for version 1.0.
